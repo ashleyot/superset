@@ -986,6 +986,26 @@ def simple_filter_to_adhoc(
     filter_clause: QueryObjectFilterClause,
     clause: str = "where",
 ) -> AdhocFilterClause:
+    """Convert a simple filter clause to an adhoc filter clause.
+
+    Transforms a :class:`QueryObjectFilterClause` (column/operator/value
+    representation) into the :class:`AdhocFilterClause` format used by the
+    Explore view and adhoc filter APIs.  A deterministic
+    ``filterOptionName`` is generated from the resulting dict so the filter
+    can be identified across round-trips.
+
+    Args:
+        filter_clause: A simple filter containing ``col``, ``op``, and
+            optionally ``val`` and ``isExtra`` keys.
+        clause: The SQL clause this filter belongs to. Defaults to
+            ``"where"``; the value is uppercased in the output.
+
+    Returns:
+        An :class:`AdhocFilterClause` dict with ``clause``, ``expressionType``,
+        ``comparator``, ``operator``, ``subject``, and ``filterOptionName``
+        keys.  If the source filter is marked as extra, ``isExtra`` is
+        included as well.
+    """
     result: AdhocFilterClause = {
         "clause": clause.upper(),
         "expressionType": "SIMPLE",

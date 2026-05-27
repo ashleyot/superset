@@ -286,7 +286,7 @@ export function isUrlExternal(url: string) {
   );
 }
 
-export function parseUrl(url: string) {
+export function parseUrl(url: string): string {
   const match = url.match(externalUrlRegex) || [];
   // if url is external but start with protocol or '//',
   // it can't be used correctly with <a> element

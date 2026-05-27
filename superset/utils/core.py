@@ -611,6 +611,11 @@ def sanitize_url(url: str) -> str:
 
 
 def readfile(file_path: str) -> str | None:
+    """Read and return the entire contents of a file as a string.
+
+    :param file_path: Path to the file to read
+    :return: The file contents as a string
+    """
     with open(file_path) as f:
         content = f.read()
     return content

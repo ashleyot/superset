@@ -648,8 +648,22 @@ def generic_find_fk_constraint_name(
 def generic_find_fk_constraint_names(  # pylint: disable=invalid-name
     table: str, columns: set[str], referenced: str, insp: Inspector
 ) -> set[str]:
-    """Utility to find foreign-key constraint names in alembic migrations"""
-    names = set()
+    """Find all foreign-key constraint names matching the given criteria.
+
+    Searches the foreign-key constraints of ``table`` via a SQLAlchemy
+    :class:`Inspector` and returns the names of every constraint that
+    references ``referenced`` on the specified ``columns``.  This is the
+    set-returning variant of :func:`generic_find_fk_constraint_name` and
+    is primarily used in Alembic migrations.
+
+    :param table: Name of the table whose foreign keys are inspected.
+    :param columns: Expected set of referred column names on the referenced
+        table.
+    :param referenced: Name of the referenced (target) table.
+    :param insp: A SQLAlchemy :class:`Inspector` bound to the target engine.
+    :returns: A set of matching foreign-key constraint names (may be empty).
+    """
+    names: set[str] = set()
 
     for fk in insp.get_foreign_keys(table):
         if (

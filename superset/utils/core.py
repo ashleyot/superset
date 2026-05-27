@@ -1238,6 +1238,17 @@ def backend() -> str:
 
 
 def is_adhoc_metric(metric: Metric) -> TypeGuard[AdhocMetric]:
+    """Determine whether a metric is an ad-hoc metric.
+
+    Ad-hoc metrics are dictionary-based metric definitions that contain an
+    ``expressionType`` key (``"SIMPLE"`` or ``"SQL"``), as opposed to simple
+    string references to pre-defined saved metrics.
+
+    :param metric: A metric, either a saved-metric name (``str``) or an
+        ad-hoc metric dictionary (``AdhocMetric``).
+    :returns: ``True`` if *metric* is an ``AdhocMetric`` dict; narrows the
+        type accordingly via ``TypeGuard``.
+    """
     return isinstance(metric, dict) and "expressionType" in metric
 
 

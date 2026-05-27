@@ -277,7 +277,7 @@ const externalUrlRegex =
 // group 1 matches protocol
 // group 2 matches '//'
 // group 3 matches hostname
-export function isUrlExternal(url: string) {
+export function isUrlExternal(url: string): boolean {
   const match = url.match(externalUrlRegex) || [];
   return (
     (typeof match[1] === 'string' && match[1].length > 0) ||

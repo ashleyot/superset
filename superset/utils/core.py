@@ -1234,6 +1234,11 @@ def get_example_default_schema() -> str | None:
 
 
 def backend() -> str:
+    """Return the backend driver name of the example database.
+
+    Returns:
+        The database backend identifier (e.g. "postgresql", "mysql", "sqlite").
+    """
     return get_example_database().backend
 
 

@@ -532,7 +532,7 @@ def markdown(raw: str, markup_wrap: bool | None = False) -> str:
     # nh3 preserves supported link attributes and enforces a safe rel value.
     safe = nh3.clean(safe, tags=safe_markdown_tags, attributes=safe_markdown_attrs)
     if markup_wrap:
-        safe = Markup(safe)
+        safe = Markup(safe)  # noqa: S704
     return safe
 
 
@@ -751,6 +751,16 @@ timeout: type[TimerTimeout] | type[SigalrmTimeout] = (
 
 
 def pessimistic_connection_handling(some_engine: Engine) -> None:
+    """Register engine event listeners that implement pessimistic disconnect handling.
+
+    Before each use, a connection is pinged with ``SELECT 1`` to detect stale
+    or dropped connections.  If the ping fails with a disconnect error the
+    connection is transparently invalidated and re-established.  For SQLite
+    engines an additional listener enables foreign-key constraint enforcement.
+
+    :param some_engine: The SQLAlchemy engine to register listeners on.
+    """
+
     @event.listens_for(some_engine, "engine_connect")
     def ping_connection(connection: Connection, branch: bool) -> None:
         if branch:

@@ -34,9 +34,25 @@ def add_impersonation_cache_key_if_needed(
     database: Database,
     cache_dict: dict[str, Any],
 ) -> None:
-    """
-    Add a per-user cache-key when the DB connection is configured for
-    per-user caching, no-op otherwise.
+    """Add an impersonation key to the cache dictionary.
+
+    Applies when per-user caching is enabled.
+
+    When the database has impersonation enabled (via the ``CACHE_IMPERSONATION``
+    feature flag), query-by-user caching is active (``CACHE_QUERY_BY_USER``),
+    or the database ``extra`` JSON contains ``per_user_caching``, this function
+    injects the impersonation key into *cache_dict* so that cached results are
+    scoped to the individual user.  Otherwise it is a no-op.
+
+    Args:
+        database: The database model instance whose engine spec provides the
+            impersonation key.
+        cache_dict: A mutable dictionary representing the cache key components.
+            If per-user caching applies, an ``"impersonation_key"`` entry is
+            added in place.
+
+    Returns:
+        None
     """
     extra = json_loads(database.extra or "{}")
     if (

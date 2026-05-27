@@ -1126,10 +1126,26 @@ def merge_extra_form_data(form_data: dict[str, Any]) -> None:  # noqa: C901
 
 
 def merge_extra_filters(form_data: dict[str, Any]) -> None:  # noqa: C901
-    # extra_filters are temporary/contextual filters (using the legacy constructs)
-    # that are external to the slice definition. We use those for dynamic
-    # interactive filters.
-    # Note extra_filters only support simple filters.
+    """Merge extra filters into the main adhoc filter list in place.
+
+    Extra filters are temporary, contextual filters (using legacy constructs)
+    that originate outside the slice definition, e.g. from dashboard
+    cross-filters or URL parameters.  This helper folds them into
+    ``form_data["adhoc_filters"]`` so downstream query builders see a single
+    unified filter list.
+
+    Time-related extra filters (``__time_range``, ``__time_col``,
+    ``__time_grain``) are promoted to top-level ``form_data`` keys and
+    recorded in ``applied_time_extras``.  All other simple column filters
+    are converted to adhoc filter objects, de-duplicated against filters
+    that already exist in the list.
+
+    After processing, the ``extra_filters`` key is removed from
+    *form_data*.
+
+    :param form_data: Mutable chart form-data dictionary.  Modified in place;
+        nothing is returned.
+    """
     form_data.setdefault("applied_time_extras", {})
     adhoc_filters = form_data.get("adhoc_filters", [])
     form_data["adhoc_filters"] = adhoc_filters

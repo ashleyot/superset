@@ -223,3 +223,232 @@ def test_send_http_only_https_check(monkeypatch, mock_header_data) -> None:
 
     with pytest.raises(NotificationParamException, match="HTTPS is required by config"):
         webhook_notification.send()
+
+
+def test_get_webhook_url_invalid_json(mock_header_data) -> None:
+    """
+    Test that _get_webhook_url raises NotificationParamException for invalid JSON
+    """
+    from superset.reports.models import ReportRecipients, ReportRecipientType
+    from superset.reports.notifications.base import NotificationContent
+
+    content = NotificationContent(
+        name="test alert",
+        header_data=mock_header_data,
+        description="Test description",
+    )
+    webhook_notification = WebhookNotification(
+        recipient=ReportRecipients(
+            type=ReportRecipientType.WEBHOOK,
+            recipient_config_json="not valid json",
+        ),
+        content=content,
+    )
+
+    with pytest.raises(NotificationParamException, match="Webhook URL is required"):
+        webhook_notification._get_webhook_url()
+
+
+def test_get_webhook_url_non_dict_json(mock_header_data) -> None:
+    """
+    Test that _get_webhook_url raises NotificationParamException when JSON is a list
+    """
+    from superset.reports.models import ReportRecipients, ReportRecipientType
+    from superset.reports.notifications.base import NotificationContent
+
+    content = NotificationContent(
+        name="test alert",
+        header_data=mock_header_data,
+        description="Test description",
+    )
+    webhook_notification = WebhookNotification(
+        recipient=ReportRecipients(
+            type=ReportRecipientType.WEBHOOK,
+            recipient_config_json='["https://example.com"]',
+        ),
+        content=content,
+    )
+
+    with pytest.raises(NotificationParamException, match="Webhook URL is required"):
+        webhook_notification._get_webhook_url()
+
+
+def test_send_feature_flag_disabled(monkeypatch, mock_header_data) -> None:
+    """
+    Test that send raises NotificationUnprocessableException when the
+    ALERT_REPORT_WEBHOOK feature flag is disabled
+    """
+    from superset.reports.models import ReportRecipients, ReportRecipientType
+    from superset.reports.notifications.base import NotificationContent
+    from superset.reports.notifications.exceptions import (
+        NotificationUnprocessableException,
+    )
+
+    content = NotificationContent(
+        name="test alert",
+        header_data=mock_header_data,
+        description="Test description",
+    )
+    webhook_notification = WebhookNotification(
+        recipient=ReportRecipients(
+            type=ReportRecipientType.WEBHOOK,
+            recipient_config_json='{"target": "https://example.com/webhook"}',
+        ),
+        content=content,
+    )
+
+    monkeypatch.setattr(
+        "superset.reports.notifications.webhook.feature_flag_manager.is_feature_enabled",
+        lambda flag: False,
+    )
+
+    with pytest.raises(
+        NotificationUnprocessableException,
+        match="Webhook feature flag",
+    ):
+        webhook_notification.send()
+
+
+def test_send_successful_json_only(monkeypatch, mock_header_data) -> None:
+    """
+    Test a successful webhook send with JSON payload and no file attachments
+    """
+    from unittest.mock import MagicMock
+
+    from superset.reports.models import ReportRecipients, ReportRecipientType
+    from superset.reports.notifications.base import NotificationContent
+
+    content = NotificationContent(
+        name="test alert",
+        header_data=mock_header_data,
+        description="Test description",
+        url="http://example.com/report",
+        text="Alert triggered",
+    )
+    webhook_notification = WebhookNotification(
+        recipient=ReportRecipients(
+            type=ReportRecipientType.WEBHOOK,
+            recipient_config_json='{"target": "https://example.com/webhook"}',
+        ),
+        content=content,
+    )
+
+    mock_response = MagicMock()
+    mock_response.status_code = 200
+    mock_post = MagicMock(return_value=mock_response)
+
+    class MockCurrentApp:
+        config = {"ALERT_REPORTS_WEBHOOK_HTTPS_ONLY": False}
+
+    monkeypatch.setattr(
+        "superset.reports.notifications.webhook.current_app", MockCurrentApp
+    )
+    monkeypatch.setattr(
+        "superset.reports.notifications.webhook.feature_flag_manager.is_feature_enabled",
+        lambda flag: True,
+    )
+    monkeypatch.setattr(
+        "superset.reports.notifications.webhook.requests.post", mock_post
+    )
+
+    webhook_notification.send()
+
+    mock_post.assert_called_once()
+    call_kwargs = mock_post.call_args
+    assert call_kwargs.kwargs["json"]["name"] == "test alert"
+    assert call_kwargs.kwargs["json"]["text"] == "Alert triggered"
+
+
+def test_send_server_error_raises_unprocessable(monkeypatch, mock_header_data) -> None:
+    """
+    Test that a 5xx response raises NotificationUnprocessableException
+    """
+    from unittest.mock import MagicMock
+
+    from superset.reports.models import ReportRecipients, ReportRecipientType
+    from superset.reports.notifications.base import NotificationContent
+    from superset.reports.notifications.exceptions import (
+        NotificationUnprocessableException,
+    )
+
+    content = NotificationContent(
+        name="test alert",
+        header_data=mock_header_data,
+        description="Test description",
+    )
+    webhook_notification = WebhookNotification(
+        recipient=ReportRecipients(
+            type=ReportRecipientType.WEBHOOK,
+            recipient_config_json='{"target": "https://example.com/webhook"}',
+        ),
+        content=content,
+    )
+
+    mock_response = MagicMock()
+    mock_response.status_code = 500
+    mock_response.text = "Internal Server Error"
+    mock_post = MagicMock(return_value=mock_response)
+
+    class MockCurrentApp:
+        config = {"ALERT_REPORTS_WEBHOOK_HTTPS_ONLY": False}
+
+    monkeypatch.setattr(
+        "superset.reports.notifications.webhook.current_app", MockCurrentApp
+    )
+    monkeypatch.setattr(
+        "superset.reports.notifications.webhook.feature_flag_manager.is_feature_enabled",
+        lambda flag: True,
+    )
+    monkeypatch.setattr(
+        "superset.reports.notifications.webhook.requests.post", mock_post
+    )
+
+    with pytest.raises(NotificationUnprocessableException):
+        webhook_notification.send()
+
+
+def test_send_client_error_raises_param_exception(
+    monkeypatch, mock_header_data
+) -> None:
+    """
+    Test that a 4xx response raises NotificationParamException
+    """
+    from unittest.mock import MagicMock
+
+    from superset.reports.models import ReportRecipients, ReportRecipientType
+    from superset.reports.notifications.base import NotificationContent
+
+    content = NotificationContent(
+        name="test alert",
+        header_data=mock_header_data,
+        description="Test description",
+    )
+    webhook_notification = WebhookNotification(
+        recipient=ReportRecipients(
+            type=ReportRecipientType.WEBHOOK,
+            recipient_config_json='{"target": "https://example.com/webhook"}',
+        ),
+        content=content,
+    )
+
+    mock_response = MagicMock()
+    mock_response.status_code = 403
+    mock_response.text = "Forbidden"
+    mock_post = MagicMock(return_value=mock_response)
+
+    class MockCurrentApp:
+        config = {"ALERT_REPORTS_WEBHOOK_HTTPS_ONLY": False}
+
+    monkeypatch.setattr(
+        "superset.reports.notifications.webhook.current_app", MockCurrentApp
+    )
+    monkeypatch.setattr(
+        "superset.reports.notifications.webhook.feature_flag_manager.is_feature_enabled",
+        lambda flag: True,
+    )
+    monkeypatch.setattr(
+        "superset.reports.notifications.webhook.requests.post", mock_post
+    )
+
+    with pytest.raises(NotificationParamException):
+        webhook_notification.send()

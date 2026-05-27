@@ -60,6 +60,26 @@ def set_and_log_cache(
     cache_timeout: int | None = None,
     datasource_uid: str | None = None,
 ) -> None:
+    """Store a value in the cache and log the operation.
+
+    Writes ``cache_value`` (augmented with a UTC timestamp) to
+    ``cache_instance`` under ``cache_key``.  When
+    ``STORE_CACHE_KEYS_IN_METADATA_DB`` is enabled and a
+    ``datasource_uid`` is provided, a :class:`CacheKey` record is
+    also persisted to the metadata database for later invalidation.
+
+    The call is a no-op when the cache backend is
+    :class:`~flask_caching.backends.NullCache` or when the resolved
+    timeout equals :data:`CACHE_DISABLED_TIMEOUT`.
+
+    :param cache_instance: The Flask-Caching instance to write to.
+    :param cache_key: Unique key under which the value is stored.
+    :param cache_value: Dictionary payload to cache.
+    :param cache_timeout: Timeout in seconds.  Falls back to the
+        application's ``CACHE_DEFAULT_TIMEOUT`` when *None*.
+    :param datasource_uid: Optional datasource identifier used to
+        record the cache key in the metadata database.
+    """
     if isinstance(cache_instance.cache, NullCache):
         return
 

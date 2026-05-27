@@ -664,7 +664,16 @@ def generic_find_fk_constraint_names(  # pylint: disable=invalid-name
 def generic_find_uq_constraint_name(
     table: str, columns: set[str], insp: Inspector
 ) -> str | None:
-    """Utility to find a unique constraint name in alembic migrations"""
+    """Find the name of a unique constraint in alembic migrations.
+
+    Iterates over the unique constraints of the given table and returns
+    the constraint name whose columns match ``columns``.
+
+    :param table: Name of the database table to inspect.
+    :param columns: Set of column names that define the unique constraint.
+    :param insp: SQLAlchemy :class:`Inspector` bound to the target engine.
+    :returns: The constraint name if found, otherwise ``None``.
+    """
 
     for uq in insp.get_unique_constraints(table):
         if columns == set(uq["column_names"]):

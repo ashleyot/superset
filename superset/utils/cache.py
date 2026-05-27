@@ -185,6 +185,24 @@ def etag_cache(  # noqa: C901
     dataframe serialization. POST requests will still benefit from the
     dataframe cache for requests that produce the same SQL.
 
+    :param cache: Flask-Caching instance used to store and retrieve cached
+        responses. Defaults to ``cache_manager.cache``.
+    :param get_last_modified: optional callable that receives the same
+        arguments as the wrapped view and returns a ``datetime`` indicating
+        when the underlying data was last changed. When provided, stale
+        cached responses are automatically invalidated and the response
+        includes ``Cache-Control: no-cache`` so the browser revalidates.
+    :param max_age: maximum time in seconds that a response may be cached.
+        Falls back to the ``CACHE_DEFAULT_TIMEOUT`` configuration value
+        when ``None``.
+    :param raise_for_access: optional callable executed before serving the
+        response. If it raises an exception the cache is bypassed and the
+        wrapped function handles the request directly, allowing proper
+        access-denied responses.
+    :param skip: optional callable that receives the view arguments and
+        returns ``True`` to bypass caching entirely for that request.
+    :returns: a decorator that wraps a Flask view function, adding ETag /
+        Last-Modified / Expires headers and transparent response caching.
     """
 
     def decorator(f: Callable[..., Any]) -> Callable[..., Any]:  # noqa: C901

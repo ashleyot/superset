@@ -39,6 +39,15 @@ logger = logging.getLogger(__name__)
 
 
 def generate_cache_key(values_dict: dict[str, Any], key_prefix: str = "") -> str:
+    """Generate a cache key by hashing a dictionary of values.
+
+    Args:
+        values_dict: Dictionary of values to include in the cache key.
+        key_prefix: Optional string prefix prepended to the hash.
+
+    Returns:
+        A cache key string composed of the prefix and the hash digest.
+    """
     hash_str = hash_from_dict(values_dict, default=json_int_dttm_ser)
     cache_key = f"{key_prefix}{hash_str}"
 
@@ -60,6 +69,21 @@ def set_and_log_cache(
     cache_timeout: int | None = None,
     datasource_uid: str | None = None,
 ) -> None:
+    """Store a value in the cache and log the operation.
+
+    Adds a timestamp to the cached payload, records a stats counter, and
+    optionally persists the cache key in the metadata database for later
+    invalidation.
+
+    Args:
+        cache_instance: The Flask-Caching ``Cache`` instance to write to.
+        cache_key: The key under which to store the value.
+        cache_value: The dictionary payload to cache.
+        cache_timeout: Time-to-live in seconds. Defaults to the
+            ``CACHE_DEFAULT_TIMEOUT`` configuration value.
+        datasource_uid: Optional datasource identifier used for
+            tracking cache keys in the metadata database.
+    """
     if isinstance(cache_instance.cache, NullCache):
         return
 

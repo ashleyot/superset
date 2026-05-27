@@ -532,7 +532,7 @@ def markdown(raw: str, markup_wrap: bool | None = False) -> str:
     # nh3 preserves supported link attributes and enforces a safe rel value.
     safe = nh3.clean(safe, tags=safe_markdown_tags, attributes=safe_markdown_attrs)
     if markup_wrap:
-        safe = Markup(safe)
+        safe = Markup(safe)  # noqa: S704
     return safe
 
 
@@ -611,6 +611,14 @@ def sanitize_url(url: str) -> str:
 
 
 def readfile(file_path: str) -> str | None:
+    """Read and return the entire contents of a file.
+
+    Args:
+        file_path: Absolute or relative path to the file.
+
+    Returns:
+        The file contents as a string.
+    """
     with open(file_path) as f:
         content = f.read()
     return content
@@ -679,6 +687,20 @@ def get_datasource_full_name(
     catalog: str | None = None,
     schema: str | None = None,
 ) -> str:
+    """Build a fully qualified datasource name.
+
+    Joins the non-``None`` components with dots, wrapping each in
+    square brackets (e.g., ``[db].[schema].[table]``).
+
+    Args:
+        database_name: Name of the database.
+        datasource_name: Name of the table or datasource.
+        catalog: Optional catalog name.
+        schema: Optional schema name.
+
+    Returns:
+        The dot-separated, bracket-wrapped full name string.
+    """
     parts = [database_name, catalog, schema, datasource_name]
     return ".".join([f"[{part}]" for part in parts if part])
 
@@ -907,6 +929,20 @@ def send_mime_email(
     config: dict[str, Any],
     dryrun: bool = False,
 ) -> None:
+    """Send a MIME email via SMTP.
+
+    Connects to the SMTP server specified in *config*, optionally using
+    TLS/SSL, and delivers the message. In dryrun mode the message is
+    logged instead of sent.
+
+    Args:
+        e_from: Sender email address.
+        e_to: List of recipient email addresses.
+        mime_msg: Pre-built ``MIMEMultipart`` message to send.
+        config: Application config dict containing SMTP settings
+            (``SMTP_HOST``, ``SMTP_PORT``, ``SMTP_USER``, etc.).
+        dryrun: If ``True``, log the message instead of sending it.
+    """
     smtp_host = config["SMTP_HOST"]
     smtp_port = config["SMTP_PORT"]
     smtp_user = config["SMTP_USER"]
@@ -986,6 +1022,17 @@ def simple_filter_to_adhoc(
     filter_clause: QueryObjectFilterClause,
     clause: str = "where",
 ) -> AdhocFilterClause:
+    """Convert a simple filter clause to adhoc filter format.
+
+    Args:
+        filter_clause: A ``QueryObjectFilterClause`` dict with keys
+            ``col``, ``op``, and optionally ``val`` and ``isExtra``.
+        clause: SQL clause type, either ``"where"`` or ``"having"``.
+
+    Returns:
+        An ``AdhocFilterClause`` dict with ``expressionType`` set to
+        ``"SIMPLE"`` and a generated ``filterOptionName``.
+    """
     result: AdhocFilterClause = {
         "clause": clause.upper(),
         "expressionType": "SIMPLE",
@@ -1001,6 +1048,20 @@ def simple_filter_to_adhoc(
 
 
 def form_data_to_adhoc(form_data: dict[str, Any], clause: str) -> AdhocFilterClause:
+    """Convert a raw SQL form-data clause to adhoc filter format.
+
+    Args:
+        form_data: Dictionary containing a ``"where"`` or ``"having"``
+            key whose value is a raw SQL expression string.
+        clause: SQL clause type — must be ``"where"`` or ``"having"``.
+
+    Returns:
+        An ``AdhocFilterClause`` dict with ``expressionType`` set to
+        ``"SQL"`` and a generated ``filterOptionName``.
+
+    Raises:
+        ValueError: If *clause* is not ``"where"`` or ``"having"``.
+    """
     if clause not in ("where", "having"):
         raise ValueError(__("Unsupported clause type: %(clause)s", clause=clause))
     result: AdhocFilterClause = {
@@ -1238,10 +1299,27 @@ def backend() -> str:
 
 
 def is_adhoc_metric(metric: Metric) -> TypeGuard[AdhocMetric]:
+    """Check whether a metric is an adhoc metric.
+
+    Args:
+        metric: A ``Metric`` value (may be a string or dict).
+
+    Returns:
+        ``True`` if *metric* is a dict containing an ``expressionType`` key.
+    """
     return isinstance(metric, dict) and "expressionType" in metric
 
 
 def is_adhoc_column(column: Column) -> TypeGuard[AdhocColumn]:
+    """Check whether a column is an adhoc column.
+
+    Args:
+        column: A ``Column`` value (may be a string or dict).
+
+    Returns:
+        ``True`` if *column* is a dict containing both ``label`` and
+        ``sqlExpression`` keys.
+    """
     return isinstance(column, dict) and ({"label", "sqlExpression"}).issubset(
         column.keys()
     )

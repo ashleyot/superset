@@ -90,6 +90,22 @@ def parse_human_datetime(human_readable: str) -> datetime:
 
 
 def normalize_time_delta(human_readable: str) -> dict[str, int]:
+    """Parse a human-readable time delta string into a dictionary.
+
+    Extracts a numeric value and time unit from strings like "3 days ago"
+    or "2 weeks later".
+
+    Args:
+        human_readable: A string matching the pattern
+            "<number> <unit> [ago|later]" (e.g., "3 days ago").
+
+    Returns:
+        A dict mapping the pluralized time unit to its signed integer value,
+        negative for "ago" and positive for "later".
+
+    Raises:
+        TimeDeltaAmbiguousError: If the string does not match the expected pattern.
+    """
     x_unit = r"^\s*([0-9]+)\s+(second|minute|hour|day|week|month|quarter|year)s?\s+(ago|later)*$"  # noqa: E501
     matched = re.match(x_unit, human_readable, re.IGNORECASE)
     if not matched:
@@ -102,6 +118,15 @@ def normalize_time_delta(human_readable: str) -> dict[str, int]:
 
 
 def dttm_from_timetuple(date_: struct_time) -> datetime:
+    """Convert a ``time.struct_time`` to a ``datetime`` object.
+
+    Args:
+        date_: A ``struct_time`` tuple (e.g., from ``time.gmtime()``).
+
+    Returns:
+        A ``datetime`` constructed from the year, month, day, hour, minute,
+        and second fields of the input.
+    """
     return datetime(
         date_.tm_year,
         date_.tm_mon,
@@ -116,6 +141,19 @@ def get_past_or_future(
     human_readable: str | None,
     source_time: datetime | None = None,
 ) -> datetime:
+    """Resolve a natural-language date expression to a ``datetime``.
+
+    Uses ``parsedatetime`` to interpret phrases like "next friday" or
+    "2 days ago" relative to the given source time.
+
+    Args:
+        human_readable: Natural-language date string to parse.
+        source_time: Reference ``datetime`` for relative calculations.
+            Defaults to the value of ``datetime.now()``.
+
+    Returns:
+        The resolved ``datetime``.
+    """
     cal = parsedatetime.Calendar()
     source_dttm = dttm_from_timetuple(
         source_time.timetuple() if source_time else datetime.now().timetuple()
@@ -799,6 +837,16 @@ class EvalHolidayFunc:  # pylint: disable=too-few-public-methods
 
 @lru_cache(maxsize=LRU_CACHE_MAX_SIZE)
 def datetime_parser() -> ParseResults:  # pylint: disable=too-many-locals
+    """Build a pyparsing grammar for Superset datetime expressions.
+
+    Constructs and caches a grammar that supports ``datetime()``,
+    ``dateadd()``, ``datediff()``, ``datetrunc()``, ``lastday()``,
+    and ``holiday()`` functions.
+
+    Returns:
+        A ``ParseResults`` parser element that can parse Superset
+        datetime expression strings.
+    """
     (  # pylint: disable=invalid-name
         DATETIME,  # noqa: N806
         DATEADD,  # noqa: N806
@@ -900,6 +948,21 @@ def datetime_parser() -> ParseResults:  # pylint: disable=too-many-locals
 
 
 def datetime_eval(datetime_expression: str | None = None) -> datetime | None:
+    """Evaluate a Superset datetime expression string.
+
+    Parses the expression using the grammar from ``datetime_parser()``
+    and evaluates it to produce a ``datetime``.
+
+    Args:
+        datetime_expression: A Superset datetime expression string
+            (e.g., ``"dateadd(datetime('today'), 1, day)"``).
+
+    Returns:
+        The resulting ``datetime``, or ``None`` if the input is falsy.
+
+    Raises:
+        ValueError: If the expression cannot be parsed.
+    """
     if datetime_expression:
         try:
             return datetime_parser().parseString(datetime_expression)[0].eval()

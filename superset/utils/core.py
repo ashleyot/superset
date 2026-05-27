@@ -619,7 +619,19 @@ def readfile(file_path: str) -> str | None:
 def generic_find_constraint_name(
     table: str, columns: set[str], referenced: str, database: SQLAlchemy
 ) -> str | None:
-    """Utility to find a constraint name in alembic migrations"""
+    """Find a foreign-key constraint name by reflecting the table metadata.
+
+    Used in Alembic migrations to look up constraint names that may differ
+    across databases (e.g. auto-generated names in MySQL vs PostgreSQL).
+
+    :param table: Name of the table that owns the foreign-key constraint.
+    :param columns: Set of column names on *table* that form the foreign key.
+    :param referenced: Name of the referred (target) table.
+    :param database: A ``SQLAlchemy`` instance whose engine and metadata are
+        used to reflect the table.
+    :returns: The constraint name if a matching foreign key is found,
+        otherwise ``None``.
+    """
     tbl = sa.Table(
         table, database.metadata, autoload=True, autoload_with=database.engine
     )

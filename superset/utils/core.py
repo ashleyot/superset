@@ -679,6 +679,19 @@ def get_datasource_full_name(
     catalog: str | None = None,
     schema: str | None = None,
 ) -> str:
+    """Build a fully qualified datasource name from its components.
+
+    Constructs a dot-separated identifier by joining the non-``None``
+    parts in the order ``database.catalog.schema.datasource``, with each
+    part wrapped in square brackets.
+
+    :param database_name: Name of the database.
+    :param datasource_name: Name of the datasource (table or view).
+    :param catalog: Optional catalog name.
+    :param schema: Optional schema name.
+    :returns: A bracket-quoted, dot-separated full name,
+        e.g. ``[my_db].[my_schema].[my_table]``.
+    """
     parts = [database_name, catalog, schema, datasource_name]
     return ".".join([f"[{part}]" for part in parts if part])
 

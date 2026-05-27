@@ -820,10 +820,28 @@ def send_email_smtp(  # pylint: disable=invalid-name,too-many-arguments,too-many
     mime_subtype: str = "mixed",
     header_data: HeaderDataType | None = None,
 ) -> None:
-    """
-    Send an email with html content, eg:
-    send_email_smtp(
-        'test@example.com', 'foo', '<b>Foo</b> bar',['/dev/null'], dryrun=True)
+    """Send an email via SMTP with HTML content and optional attachments.
+
+    Constructs a MIME multipart message from the provided HTML body, optional
+    file attachments (from disk paths, raw data, PDFs, or inline images), and
+    recipient lists, then delegates delivery to :func:`send_mime_email`.
+
+    :param to: Comma-separated recipient email addresses.
+    :param subject: Email subject line.
+    :param html_content: HTML string used as the email body.
+    :param config: Application configuration dictionary containing SMTP
+        settings (``SMTP_MAIL_FROM``, ``EMAIL_HEADER_MUTATOR``, etc.).
+    :param files: Paths to files on disk to attach.
+    :param data: Mapping of filename to raw string content to attach.
+    :param pdf: Mapping of filename to raw PDF bytes to attach.
+    :param images: Mapping of Content-ID to image bytes for inline embedding.
+    :param dryrun: If ``True``, log the message instead of sending it.
+    :param cc: Comma-separated CC recipient email addresses.
+    :param bcc: Comma-separated BCC recipient email addresses.
+    :param mime_subtype: MIME multipart subtype (default ``"mixed"``).
+    :param header_data: Extra keyword arguments forwarded to the
+        ``EMAIL_HEADER_MUTATOR`` callback.
+    :returns: None
     """
     smtp_mail_from = config["SMTP_MAIL_FROM"]
     smtp_mail_to = recipients_string_to_list(to)

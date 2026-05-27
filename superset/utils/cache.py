@@ -39,6 +39,17 @@ logger = logging.getLogger(__name__)
 
 
 def generate_cache_key(values_dict: dict[str, Any], key_prefix: str = "") -> str:
+    """Generate a deterministic cache key from a dictionary of values.
+
+    Serializes ``values_dict`` into a stable hash string using
+    :func:`superset.utils.hashing.hash_from_dict` and prepends the
+    optional ``key_prefix``.
+
+    :param values_dict: Dictionary whose contents determine the hash.
+    :param key_prefix: Optional string prepended to the hash to
+        namespace the resulting key.
+    :returns: A cache key string of the form ``<key_prefix><hash>``.
+    """
     hash_str = hash_from_dict(values_dict, default=json_int_dttm_ser)
     cache_key = f"{key_prefix}{hash_str}"
 

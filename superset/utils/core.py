@@ -384,13 +384,19 @@ class ColumnSpec(NamedTuple):
 def parse_js_uri_path_item(
     item: str | None, unquote: bool = True, eval_undefined: bool = False
 ) -> str | None:
-    """Parse an uri path item made with js.
+    """Parse a URI path component originating from a JavaScript client.
 
-    :param item: an uri path component
-    :param unquote: Perform unquoting of string using urllib.parse.unquote_plus()
-    :param eval_undefined: When set to True and item is either 'null' or 'undefined',
-    assume item is undefined and return None.
-    :return: Either None, the original item or unquoted item
+    Handles JavaScript-specific serialization quirks where ``null`` and
+    ``undefined`` may appear as literal strings in the URL path.  Optionally
+    URL-decodes the value via :func:`urllib.parse.unquote_plus`.
+
+    :param item: A raw URI path component, or ``None``.
+    :param unquote: If ``True`` (default), URL-decode *item* using
+        :func:`urllib.parse.unquote_plus`.
+    :param eval_undefined: If ``True``, treat the literal strings
+        ``"null"`` and ``"undefined"`` as missing values and return ``None``.
+    :returns: The decoded (or original) string, or ``None`` when *item* is
+        ``None`` or evaluated as undefined.
     """
     item = None if eval_undefined and item in ("null", "undefined") else item
     return unquote_plus(item) if unquote and item else item
@@ -532,7 +538,7 @@ def markdown(raw: str, markup_wrap: bool | None = False) -> str:
     # nh3 preserves supported link attributes and enforces a safe rel value.
     safe = nh3.clean(safe, tags=safe_markdown_tags, attributes=safe_markdown_attrs)
     if markup_wrap:
-        safe = Markup(safe)
+        safe = Markup(safe)  # noqa: S704
     return safe
 
 

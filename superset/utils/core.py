@@ -1001,6 +1001,18 @@ def simple_filter_to_adhoc(
 
 
 def form_data_to_adhoc(form_data: dict[str, Any], clause: str) -> AdhocFilterClause:
+    """Convert a free-form SQL clause from legacy form data into an adhoc filter.
+
+    Extracts the raw SQL expression stored under the given *clause* key
+    (``"where"`` or ``"having"``) in *form_data* and wraps it in an
+    :class:`AdhocFilterClause` with ``expressionType`` set to ``"SQL"``.
+
+    :param form_data: Legacy form data dictionary containing a SQL expression
+        keyed by *clause*.
+    :param clause: The clause type – must be ``"where"`` or ``"having"``.
+    :returns: An :class:`AdhocFilterClause` representing the SQL filter.
+    :raises ValueError: If *clause* is not ``"where"`` or ``"having"``.
+    """
     if clause not in ("where", "having"):
         raise ValueError(__("Unsupported clause type: %(clause)s", clause=clause))
     result: AdhocFilterClause = {

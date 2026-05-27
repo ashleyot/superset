@@ -634,7 +634,20 @@ def generic_find_constraint_name(
 def generic_find_fk_constraint_name(
     table: str, columns: set[str], referenced: str, insp: Inspector
 ) -> str | None:
-    """Utility to find a foreign-key constraint name in alembic migrations"""
+    """Find a foreign-key constraint name using a SQLAlchemy inspector.
+
+    Searches the foreign-key constraints of ``table`` for one that references
+    ``referenced`` on the given ``columns`` and returns its name.  This is the
+    inspector-based counterpart of :func:`find_fk_constraint_name` and is
+    intended for use in Alembic migrations where an ``Inspector`` is available
+    instead of a ``MetaData``-bound ``Table``.
+
+    :param table: Name of the table whose constraints are inspected.
+    :param columns: Set of referred-column names to match.
+    :param referenced: Name of the referenced (foreign) table.
+    :param insp: A SQLAlchemy :class:`~sqlalchemy.engine.reflection.Inspector`.
+    :returns: The constraint name if found, otherwise ``None``.
+    """
     for fk in insp.get_foreign_keys(table):
         if (
             fk["referred_table"] == referenced

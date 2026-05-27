@@ -1242,6 +1242,16 @@ def is_adhoc_metric(metric: Metric) -> TypeGuard[AdhocMetric]:
 
 
 def is_adhoc_column(column: Column) -> TypeGuard[AdhocColumn]:
+    """Check whether ``column`` is an ad-hoc column definition.
+
+    An ad-hoc column is represented as a dictionary containing at least the
+    ``label`` and ``sqlExpression`` keys, as opposed to a plain column-name
+    string.
+
+    :param column: A column reference – either a string column name or an
+        :class:`~superset.superset_typing.AdhocColumn` dictionary.
+    :returns: ``True`` if *column* is a dict with the required ad-hoc keys.
+    """
     return isinstance(column, dict) and ({"label", "sqlExpression"}).issubset(
         column.keys()
     )

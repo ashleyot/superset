@@ -907,6 +907,22 @@ def send_mime_email(
     config: dict[str, Any],
     dryrun: bool = False,
 ) -> None:
+    """Send a MIME email via SMTP using the provided configuration.
+
+    Connects to an SMTP server (with optional SSL/STARTTLS) and delivers
+    the given MIME message. When *dryrun* is ``True`` the message content
+    is logged instead of being sent.
+
+    :param e_from: Sender email address.
+    :param e_to: List of recipient email addresses.
+    :param mime_msg: Pre-built ``MIMEMultipart`` message to send.
+    :param config: Application configuration dictionary containing SMTP
+        settings (``SMTP_HOST``, ``SMTP_PORT``, ``SMTP_USER``,
+        ``SMTP_PASSWORD``, ``SMTP_STARTTLS``, ``SMTP_SSL``, and
+        ``SMTP_SSL_SERVER_AUTH``).
+    :param dryrun: If ``True``, log the message instead of sending it.
+    :returns: None
+    """
     smtp_host = config["SMTP_HOST"]
     smtp_port = config["SMTP_PORT"]
     smtp_user = config["SMTP_USER"]
